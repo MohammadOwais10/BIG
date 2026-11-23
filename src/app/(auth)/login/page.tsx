@@ -46,7 +46,7 @@ function LoginForm() {
           Welcome back
         </h1>
         <p className="mt-1 text-center text-sm text-[#8FA3CC]">
-          Sign in with your email or mobile number
+          Sign in with your email address
         </p>
 
         {justReset && (
@@ -56,9 +56,10 @@ function LoginForm() {
         )}
 
         <form onSubmit={onSubmit} className="mt-8 space-y-5">
-          <Field label="Email or Mobile">
+          <Field label="Email">
             <input
               className={inputCls}
+              type="email"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="you@example.com"
