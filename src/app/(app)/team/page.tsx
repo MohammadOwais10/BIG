@@ -219,11 +219,15 @@ export default function TeamPage() {
             </select>
           }
         >
-          <div className="mb-3 flex items-center justify-between rounded-lg border border-[#1C2C50] bg-[#0A1226]/60 px-4 py-2.5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1C2C50] bg-[#0A1226]/60 px-4 py-2.5">
             <p className="text-xs text-[#8FA3CC]">
               Total invested {level === null ? "by your directs" : `at level ${level}`}
+              <span className="ticker-numeric ml-2 font-semibold text-emerald-300">{fmtUsd(levelTotal)}</span>
             </p>
-            <p className="ticker-numeric text-sm font-semibold text-emerald-300">{fmtUsd(levelTotal)}</p>
+            <p className="text-xs text-[#8FA3CC]">
+              Your total team business
+              <span className="ticker-numeric ml-2 font-semibold text-[#7FA8FF]">{fmtUsd(stats?.teamBusiness ?? 0)}</span>
+            </p>
           </div>
           {listShown.length === 0 ? (
             <EmptyState
@@ -240,6 +244,11 @@ export default function TeamPage() {
                       {u.referralCode} · joined {fmtDate(u.createdAt)}
                       {(u.invested ?? 0) > 0 && ` · invested ${fmtUsd(u.invested)}`}
                     </p>
+                    {(u.teamInvested ?? 0) > 0 && (
+                      <p className="truncate text-[11px] text-[#7FA8FF]">
+                        Team business {fmtUsd(u.teamInvested)}
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {(u.invested ?? 0) > 0 && (
