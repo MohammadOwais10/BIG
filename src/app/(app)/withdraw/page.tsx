@@ -27,7 +27,8 @@ const PAYOUT_ABI = [
   },
 ] as const;
 
-
+const SUBMITTED_MSG =
+  "Thank you for your withdrawal request.\nYour withdrawal will be processed as soon as possible, preferably during our designated processing hours:\nMorning: 10:00 AM – 11:59 AM\nEvening: 6:00 PM – 8:00 PM\nThank you for your patience.";
 
 // Card shown for a PROCESSING withdrawal that carries a signed voucher.
 // The user calls contract.claim() themselves — the backend only signed it.
@@ -204,6 +205,7 @@ export default function WithdrawPage() {
   const [eligibility, setEligibility] = useState<any>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [viewPending, setViewPending] = useState<any>(null);
   const toast = useToast();
   const prevStatus = useRef<Record<string, string>>({});
 
@@ -274,9 +276,9 @@ export default function WithdrawPage() {
         const w = r.data?.withdrawal;
         const text = w?.status === "COMPLETED"
           ? `Withdrawal sent — ${fmtUsd(w.netAmount)} USDT on the way.`
-          : "Withdrawal request submitted — you'll receive it within 2–4 hours.";
+          : SUBMITTED_MSG;
         setMsg({ ok: true, text });
-        toast(text, "success");
+        toast("Withdrawal request submitted", "success");
       } else {
         const r = await api.principalWithdrawal(
           investmentId,
@@ -287,9 +289,9 @@ export default function WithdrawPage() {
         const pw = r.data?.withdrawal;
         const text = pw?.status === "COMPLETED"
           ? `Withdrawal sent — ${fmtUsd(pw.netAmount)} USDT on the way.`
-          : "Principal withdrawal submitted — you'll receive it within 2–4 hours.";
+          : SUBMITTED_MSG;
         setMsg({ ok: true, text });
-        toast(text, "success");
+        toast("Withdrawal request submitted", "success");
       }
       setAmount("");
       setPrincipalAmount("");
@@ -496,7 +498,7 @@ export default function WithdrawPage() {
               />
             </Field>
             {msg && (
-              <p className={`rounded-lg border px-4 py-2.5 text-sm ${msg.ok ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-red-500/30 bg-red-500/10 text-red-300"}`}>
+              <p className={`whitespace-pre-line rounded-lg border px-4 py-2.5 text-sm ${msg.ok ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-red-500/30 bg-red-500/10 text-red-300"}`}>
                 {msg.text}
               </p>
             )}
@@ -518,13 +520,17 @@ export default function WithdrawPage() {
               {/* Mobile: stacked cards instead of a scrolling table */}
               <ul className="divide-y divide-[#16233F] md:hidden">
                 {list.map((w) => (
-                  <li key={w.id} className="py-3">
+                  <li
+                    key={w.id}
+                    className={`py-3 ${w.status === "PENDING" ? "cursor-pointer" : ""}`}
+                    onClick={() => w.status === "PENDING" && setViewPending(w)}
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-medium text-[#CBD6EC]">{w.kind ?? "BALANCE"}</p>
                       <Badge value={w.status} />
                     </div>
                     {w.status === "PENDING" && (
-                      <p className="mt-1 text-[10px] text-amber-300/80">Processing — expected within 2–4 hours</p>
+                      <p className="mt-1 text-[10px] text-amber-300/80">Processing — 10 AM–12 PM · 6–8 PM</p>
                     )}
                     <p className="ticker-numeric mt-1 text-xs text-[#8FA3CC]">
                       {fmtUsd(w.amount)} · fee {fmtUsd(w.fee)} · net{" "}
@@ -564,7 +570,11 @@ export default function WithdrawPage() {
                   </thead>
                   <tbody>
                     {list.map((w) => (
-                      <tr key={w.id} className="border-b border-[#101B34] last:border-0">
+                      <tr
+                        key={w.id}
+                        className={`border-b border-[#101B34] last:border-0 ${w.status === "PENDING" ? "cursor-pointer" : ""}`}
+                        onClick={() => w.status === "PENDING" && setViewPending(w)}
+                      >
                         <td className="py-3 pr-4 font-medium text-[#CBD6EC]">{w.kind ?? "BALANCE"}</td>
                         <td className="ticker-numeric py-3 pr-4">{fmtUsd(w.amount)}</td>
                         <td className="ticker-numeric py-3 pr-4 text-[#8FA3CC]">{fmtUsd(w.fee)}</td>
@@ -572,7 +582,7 @@ export default function WithdrawPage() {
                         <td className="py-3 pr-4">
                           <Badge value={w.status} />
                           {w.status === "PENDING" && (
-                            <p className="mt-1 text-[10px] text-amber-300/80">2–4 hours</p>
+                            <p className="mt-1 text-[10px] text-amber-300/80">10 AM–12 PM · 6–8 PM</p>
                           )}
                         </td>
                         <td className="py-3 pr-4">
@@ -604,6 +614,51 @@ export default function WithdrawPage() {
           </Card>
         </div>
       </div>
+
+      {viewPending && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Withdrawal status"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070F]/85 px-4 backdrop-blur-sm"
+          onClick={() => setViewPending(null)}
+        >
+          <div
+            className="panel-glass w-full max-w-md rounded-3xl p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-sm font-bold uppercase tracking-[0.18em] text-[#7FA8FF]">
+                Withdrawal in progress
+              </h2>
+              <button
+                type="button"
+                onClick={() => setViewPending(null)}
+                aria-label="Close"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#8FA3CC] transition hover:bg-white/5 hover:text-white"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4" aria-hidden>
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-[#24406E] bg-[#0A1226] px-4 py-3 text-xs text-[#8FA3CC]">
+              <span className="font-semibold text-[#CBD6EC]">{viewPending.kind ?? "BALANCE"}</span>
+              <span className="ticker-numeric">
+                {fmtUsd(viewPending.amount)} · net{" "}
+                <span className="text-emerald-300">{fmtUsd(viewPending.netAmount)}</span>
+              </span>
+              <span>{fmtDate(viewPending.createdAt)}</span>
+              <Badge value={viewPending.status} />
+            </div>
+
+            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[#8FA3CC]">
+              {SUBMITTED_MSG}
+            </p>
+          </div>
+        </div>
+      )}
     </>
   );
 }

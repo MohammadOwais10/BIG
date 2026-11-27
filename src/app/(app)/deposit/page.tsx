@@ -5,12 +5,14 @@ import { api, fmtUsd, fmtDate, ApiError } from "@/lib/api";
 import { txExplorerUrl } from "@/lib/web3";
 import { useToast } from "@/components/app/toast";
 import { PageHeader } from "@/components/app/app-shell";
-import { Card, Badge, Spinner, EmptyState, Copyable, btnGhost } from "@/components/app/ui";
+import { Card, Badge, Spinner, EmptyState, Copyable, Pager, btnGhost } from "@/components/app/ui";
 import { DepositCard, ManualDepositCard, useDepositConfig } from "@/components/app/deposit-section";
 
 export default function DepositPage() {
   const config = useDepositConfig();
   const [deposits, setDeposits] = useState<any[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const toast = useToast();
@@ -18,7 +20,7 @@ export default function DepositPage() {
 
   async function load() {
     try {
-      const d = await api.deposits(1, 20);
+      const d = await api.deposits(page, 10);
       const fresh: any[] = d.data.deposits;
       // Toast when a deposit transitions to CREDITED (e.g. by the cron)
       fresh.forEach((dep) => {
@@ -34,6 +36,7 @@ export default function DepositPage() {
       });
       prevStatus.current = Object.fromEntries(fresh.map((x: any) => [x.id, x.status]));
       setDeposits(fresh);
+      setTotalPages(d.data.totalPages || 1);
     } finally {
       setLoading(false);
     }
@@ -41,7 +44,8 @@ export default function DepositPage() {
 
   useEffect(() => {
     load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
 
   // Auto-refresh while any deposit is still pending — the backend cron credits
   // it as soon as confirmations are reached
@@ -76,9 +80,9 @@ export default function DepositPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <DepositCard config={config} onCredited={load} />
+          <ManualDepositCard onCredited={() => (page === 1 ? load() : setPage(1))} />
           <div className="mt-6">
-            <ManualDepositCard onCredited={load} />
+            <DepositCard config={config} onCredited={() => (page === 1 ? load() : setPage(1))} />
           </div>
           {msg && (
             <p className={`mt-4 rounded-lg border px-4 py-2.5 text-sm ${msg.ok ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-red-500/30 bg-red-500/10 text-red-300"}`}>
@@ -135,6 +139,7 @@ export default function DepositPage() {
               ))}
             </ul>
           )}
+          <Pager page={page} totalPages={totalPages} onPage={setPage} />
         </Card>
       </div>
     </>

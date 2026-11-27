@@ -202,31 +202,35 @@ export default function TeamPage() {
         <Card
           title="Members"
           action={
-            <select
-              className="rounded-lg border border-[#24406E] bg-[#0A1226] px-3 py-1.5 text-xs text-[#9FB8EE]"
-              value={level === null ? "" : level}
-              onChange={(e) => {
-                setLevel(e.target.value === "" ? null : Number(e.target.value));
-                setPage(1);
-              }}
-            >
-              <option value="">Direct (L1)</option>
-              {Array.from({ length: 20 }, (_, i) => (
-                <option key={i + 1} value={i + 1}>
-                  Level {i + 1}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8FA3CC]">
+                Team business{" "}
+                <span className="ticker-numeric ml-1 text-sm font-bold normal-case text-[#7FA8FF]">
+                  {fmtUsd(stats?.teamBusiness ?? 0)}
+                </span>
+              </p>
+              <select
+                className="rounded-lg border border-[#24406E] bg-[#0A1226] px-3 py-1.5 text-xs text-[#9FB8EE]"
+                value={level === null ? "" : level}
+                onChange={(e) => {
+                  setLevel(e.target.value === "" ? null : Number(e.target.value));
+                  setPage(1);
+                }}
+              >
+                <option value="">Direct</option>
+                {Array.from({ length: 20 }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    Level {i + 1}
+                  </option>
+                ))}
+              </select>
+            </div>
           }
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1C2C50] bg-[#0A1226]/60 px-4 py-2.5">
             <p className="text-xs text-[#8FA3CC]">
               Total invested {level === null ? "by your directs" : `at level ${level}`}
               <span className="ticker-numeric ml-2 font-semibold text-emerald-300">{fmtUsd(levelTotal)}</span>
-            </p>
-            <p className="text-xs text-[#8FA3CC]">
-              Your total team business
-              <span className="ticker-numeric ml-2 font-semibold text-[#7FA8FF]">{fmtUsd(stats?.teamBusiness ?? 0)}</span>
             </p>
           </div>
           {listShown.length === 0 ? (

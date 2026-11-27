@@ -12,7 +12,7 @@ import { WalletConnect } from "@/components/app/wallet-connect";
 import { Copyable } from "@/components/app/ui";
 import { useToast } from "@/components/app/toast";
 
-const STATUSES = ["", "PENDING", "APPROVED", "PROCESSING", "COMPLETED", "REJECTED", "CANCELLED"];
+const STATUSES = ["", "PENDING", "COMPLETED", "REJECTED"];
 // Smart-contract payout vaults are bypassed — payouts go direct from the hot
 // wallet / admin wallet now. Flip to true to show the vault panel again.
 const SHOW_VAULTS = false;
@@ -63,7 +63,7 @@ export default function AdminWithdrawals() {
   const [list, setList] = useState<any[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [status, setStatus] = useState("PENDING");
+  const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [rejectReason, setRejectReason] = useState<Record<string, string>>({});
