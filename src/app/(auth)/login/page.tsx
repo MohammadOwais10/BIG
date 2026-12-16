@@ -49,6 +49,15 @@ function LoginForm() {
           Sign in with your email address
         </p>
 
+        <div className="mt-4 rounded-xl border border-[#24406E] bg-[#0A1226]/70 px-4 py-3 text-[11px] leading-relaxed text-[#8FA3CC]">
+          <p className="font-semibold text-[#7FA8FF]">Security reminder</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            <li>Our only official website is <strong className="text-[#E8EDFA]">beingroup.in</strong> — beware of look-alike links shared in groups.</li>
+            <li>We will <strong className="text-[#E8EDFA]">never</strong> ask for your wallet seed phrase or private keys.</li>
+            <li>Set your personal anti-phishing code in Profile — every genuine email from us will show it.</li>
+          </ul>
+        </div>
+
         {justReset && (
           <p className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-300">
             Password reset successful — sign in with your new password

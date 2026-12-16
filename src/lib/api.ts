@@ -179,8 +179,13 @@ export const api = {
     apiFetch("/users/me/withdrawal-password", { method: "POST", body: { newPassword, ...(otp ? { otp } : {}) } }),
   changePassword: (currentPassword: string, newPassword: string) =>
     apiFetch("/users/me/password", { method: "POST", body: { currentPassword, newPassword } }),
-  updateMe: (body: { name?: string; mobile?: string }) =>
+  updateMe: (body: { name?: string; mobile?: string; antiPhishingCode?: string | null }) =>
     apiFetch("/users/me", { method: "PATCH", body }),
+  savedAddresses: () => apiFetch("/users/me/withdrawal-addresses"),
+  addSavedAddress: (label: string, address: string) =>
+    apiFetch("/users/me/withdrawal-addresses", { method: "POST", body: { label, address } }),
+  deleteSavedAddress: (id: string) =>
+    apiFetch(`/users/me/withdrawal-addresses/${id}`, { method: "DELETE" }),
   dashboard: () => apiFetch("/dashboard"),
 
   // investments

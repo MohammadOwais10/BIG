@@ -8,6 +8,7 @@ import { api, fmtUsd, fmtDate, newIdemKey, ApiError } from "@/lib/api";
 import { txExplorerUrl as explorerTxUrl } from "@/lib/web3";
 import { useAuth } from "@/lib/auth-context";
 import { PageHeader } from "@/components/app/app-shell";
+import { AddressPoisoningWarning } from "@/components/app/security-notice";
 import { Card, Badge, Spinner, EmptyState, Pager, Field, Copyable, inputCls, btnPrimary, btnGhost } from "@/components/app/ui";
 
 // Signed-claim payout vault — same ABI on BSC (BEP20) and Tron (TRC20)
@@ -201,6 +202,11 @@ export default function WithdrawPage() {
   const [principalAmount, setPrincipalAmount] = useState("");
   const [wdPassword, setWdPassword] = useState("");
   const [destination, setDestination] = useState("");
+  const [addrVerified, setAddrVerified] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
+  const [saveLabel, setSaveLabel] = useState("");
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [showSaveRow, setShowSaveRow] = useState(false);
   const [investmentId, setInvestmentId] = useState("");
   const [eligibility, setEligibility] = useState<any>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -212,12 +218,14 @@ export default function WithdrawPage() {
   async function load() {
     setLoading(true);
     try {
-      const [w, i, wd, k] = await Promise.all([
+      const [w, i, wd, k, sa] = await Promise.all([
         api.wallet(),
         api.investments(1, 50),
         api.withdrawals(page, 10),
         api.kycMe().catch(() => null),
+        api.savedAddresses().catch(() => null),
       ]);
+      if (sa?.data?.addresses) setSavedAddresses(sa.data.addresses);
       setWallet(w.data.wallet);
       setInvestments(i.data.investments);
       setKyc(k?.data?.kyc ?? null);
@@ -257,6 +265,28 @@ export default function WithdrawPage() {
     if (walletAddress && !destination) setDestination(walletAddress);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [walletAddress]);
+
+  function changeDestination(v: string) {
+    setDestination(v);
+    setAddrVerified(false);
+  }
+
+  async function saveAddress() {
+    if (!saveLabel.trim()) return toast("Enter a label like 'My MetaMask'", "error");
+    setSaveBusy(true);
+    try {
+      await api.addSavedAddress(saveLabel.trim(), destination.trim());
+      const r = await api.savedAddresses();
+      setSavedAddresses(r.data.addresses);
+      setSaveLabel("");
+      setShowSaveRow(false);
+      toast("Address saved — pick it next time instead of copy-pasting", "success");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Could not save address", "error");
+    } finally {
+      setSaveBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!investmentId) return setEligibility(null);
@@ -320,22 +350,87 @@ export default function WithdrawPage() {
     (i) => !["COMPLETED", "CANCELLED"].includes(i.status) && !lockedPrincipal.has(i.id)
   );
 
+  const addrValid = /^(0x[0-9a-fA-F]{40}|T[1-9A-HJ-NP-Za-km-z]{33})$/.test(destination.trim());
+  const alreadySaved = savedAddresses.some((a) => a.address === destination.trim());
+
   const addressField = (
-    <Field label="USDT wallet address" hint="BSC (0x…) or Tron (T…)">
-      <input
-        className={inputCls + " font-mono text-xs"}
-        placeholder="0x… or T…"
-        value={destination}
-        onChange={(e) => setDestination(e.target.value)}
-        pattern="^(0x[0-9a-fA-F]{40}|T[1-9A-HJ-NP-Za-km-z]{33})$"
-        required
-      />
-    </Field>
+    <div className="space-y-2">
+      {savedAddresses.length > 0 && (
+        <Field label="Saved addresses" hint="Pick one — safest option, no copy-paste needed">
+          <select
+            className={inputCls}
+            value=""
+            onChange={(e) => {
+              const a = savedAddresses.find((x) => x.id === e.target.value);
+              if (a) changeDestination(a.address);
+            }}
+          >
+            <option value="">Choose a saved address…</option>
+            {savedAddresses.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.label} — {a.address.slice(0, 8)}…{a.address.slice(-6)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <Field label="USDT wallet address" hint="BSC (0x…) or Tron (T…) — verify first 6 and last 6 characters">
+        <input
+          className={inputCls + " font-mono text-xs"}
+          placeholder="0x… or T…"
+          value={destination}
+          onChange={(e) => changeDestination(e.target.value)}
+          pattern="^(0x[0-9a-fA-F]{40}|T[1-9A-HJ-NP-Za-km-z]{33})$"
+          required
+        />
+      </Field>
+
+      {addrValid && (
+        <div className="rounded-xl border border-[#24406E] bg-[#0A1226]/70 px-4 py-3">
+          <p className="text-[11px] uppercase tracking-[0.14em] text-[#8FA3CC]">Confirm this is your wallet</p>
+          <p className="mt-1 font-mono text-sm">
+            <span className="text-[#7FA8FF] font-bold">{destination.trim().slice(0, 6)}</span>
+            <span className="text-[#3d4d75]">{destination.trim().slice(6, -6)}</span>
+            <span className="text-[#7FA8FF] font-bold">{destination.trim().slice(-6)}</span>
+          </p>
+          <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12px] text-[#c9d6f5]">
+            <input
+              type="checkbox"
+              className="mt-0.5 accent-[#1255FF]"
+              checked={addrVerified}
+              onChange={(e) => setAddrVerified(e.target.checked)}
+            />
+            I copied this address from the original source (not from transaction history) and verified the highlighted characters
+          </label>
+          {!alreadySaved && (
+            showSaveRow ? (
+              <div className="mt-2 flex gap-2">
+                <input
+                  className={inputCls + " !py-1.5 text-xs"}
+                  placeholder="Label, e.g. My MetaMask"
+                  value={saveLabel}
+                  onChange={(e) => setSaveLabel(e.target.value)}
+                  maxLength={40}
+                />
+                <button type="button" disabled={saveBusy} onClick={saveAddress} className={btnGhost + " !px-3 !py-1.5 text-xs whitespace-nowrap"}>
+                  {saveBusy ? "Saving…" : "Save"}
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setShowSaveRow(true)} className="mt-2 text-[11px] font-semibold text-[#7FA8FF] underline underline-offset-2 hover:text-white">
+                Save this address for future withdrawals
+              </button>
+            )
+          )}
+        </div>
+      )}
+    </div>
   );
 
   return (
     <>
       <PageHeader title="Withdraw" sub="Minimum $15 withdraw and 5% fee  instant on-chain claim under the auto-payout cap" />
+      <AddressPoisoningWarning />
 
       {pendingClaims.length > 0 && (
         <div className="mb-6 grid gap-4 md:grid-cols-2">
@@ -502,7 +597,7 @@ export default function WithdrawPage() {
                 {msg.text}
               </p>
             )}
-            <button disabled={busy || (tab === "principal" && !investmentId)} className={`${btnPrimary} w-full`}>
+            <button disabled={busy || !addrVerified || (tab === "principal" && !investmentId)} className={`${btnPrimary} w-full`}>
               {busy ? "Submitting…" : "Request withdrawal"}
             </button>
           </form>

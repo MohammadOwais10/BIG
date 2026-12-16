@@ -127,6 +127,56 @@ function WithdrawalSecurityCard() {
 const btnGhostCls =
   "rounded-xl border border-[#24406E] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#9FB8EE] transition hover:border-[#1255FF] disabled:opacity-50";
 
+
+function AntiPhishingCard() {
+  const { user, refreshUser } = useAuth();
+  const toast = useToast();
+  const [code, setCode] = useState(user?.antiPhishingCode ?? "");
+  const [busy, setBusy] = useState(false);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api.updateMe({ antiPhishingCode: code.trim() || null });
+      await refreshUser();
+      toast("Anti-phishing code saved — watch for it in our emails", "success");
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "Failed to save", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="Anti-phishing code" subtitle="Your secret word that proves our emails are genuine">
+      <p className="mb-3 text-xs leading-relaxed text-[#8FA3CC]">
+        Set a personal code word. Every genuine email from BeInGroup (login alerts, OTPs) will display it.
+        If an email claims to be from us but does not show this exact code — it is a phishing fake, do not click anything.
+      </p>
+      {user?.antiPhishingCode && (
+        <p className="mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+          Active code: <strong className="font-mono text-sm tracking-wider">{user.antiPhishingCode}</strong>
+        </p>
+      )}
+      <form onSubmit={save} className="flex gap-2">
+        <input
+          className={inputCls}
+          placeholder="e.g. bluetiger7 — 4 to 20 characters"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          minLength={4}
+          maxLength={20}
+          required
+        />
+        <button disabled={busy} className={btnPrimary + " whitespace-nowrap"}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+      </form>
+    </Card>
+  );
+}
+
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
   const toast = useToast();
@@ -242,6 +292,9 @@ export default function ProfilePage() {
       {/* Withdrawal password */}
       <div className="mt-4">
         <WithdrawalSecurityCard />
+
+        <div className="h-6" />
+        <AntiPhishingCard />
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ export interface SessionUser {
   status: string;
   avatarUrl?: string | null;
   hasWithdrawalPassword?: boolean;
+  antiPhishingCode?: string | null;
   withdrawalPasswordSetAt?: string | null;
   withdrawalPasswordUnlockAt?: string | null;
 }

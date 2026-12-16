@@ -7,6 +7,7 @@ import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { parseUnits } from "viem";
 import { api, ApiError } from "@/lib/api";
 import { USDT_CONTRACT, USDT_DECIMALS } from "@/lib/web3";
+import { AddressPoisoningWarning } from "@/components/app/security-notice";
 import { Card, Field, inputCls, btnPrimary, btnGhost } from "@/components/app/ui";
 import { WalletConnect } from "@/components/app/wallet-connect";
 import { useToast } from "@/components/app/toast";
@@ -203,6 +204,7 @@ export function DepositCard({
       title="Deposit USDT"
       subtitle={config ? `${NETWORK_LABELS[config.network] ?? config.network} · ${config.requiredConfirmations} confirmations required` : undefined}
     >
+      <AddressPoisoningWarning />
       {networks.length > 0 && (
         <div className="mb-4 grid grid-cols-2 gap-2">
           {networks.map((n: any) => (
@@ -415,6 +417,7 @@ export function ManualDepositCard({ onCredited }: { onCredited?: () => void }) {
       title="Manual deposit"
       subtitle="Send from an exchange or another wallet — then paste the tx hash"
     >
+      <AddressPoisoningWarning />
       {networks.length > 0 && (
         <div className="mb-4 grid grid-cols-2 gap-2">
           {networks.map((n: any) => (
