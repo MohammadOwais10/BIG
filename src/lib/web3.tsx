@@ -1,6 +1,7 @@
 "use client";
 
-import { WagmiProvider } from "wagmi";
+import { WagmiProvider, useAccount, useDisconnect } from "wagmi";
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
 import { createAppKit } from "@reown/appkit/react";
@@ -73,11 +74,42 @@ export function ensureAppKit() {
   });
 }
 
+const WALLET_IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+
+// Disconnects the wallet after 5 minutes without any user activity — protects
+// users who walk away from a shared/public machine with a connected wallet.
+// Activity (mouse, keyboard, touch, scroll) resets the timer.
+function AutoDisconnect() {
+  const { isConnected } = useAccount();
+  const { disconnect } = useDisconnect();
+
+  useEffect(() => {
+    if (!isConnected) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => disconnect(), WALLET_IDLE_TIMEOUT_MS);
+    };
+    const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll"] as const;
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    reset();
+    return () => {
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, reset));
+    };
+  }, [isConnected, disconnect]);
+
+  return null;
+}
+
 export function Web3Provider({ children }: { children: ReactNode }) {
   ensureAppKit();
   return (
     <WagmiProvider config={wagmiAdapter.wagmiConfig}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <AutoDisconnect />
+        {children}
+      </QueryClientProvider>
     </WagmiProvider>
   );
 }
