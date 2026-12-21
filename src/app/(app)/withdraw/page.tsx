@@ -531,17 +531,24 @@ export default function WithdrawPage() {
                       <span>You can withdraw</span>
                       <span className="font-semibold text-[#E8EDFA]">{fmtUsd(eligibility.withdrawable)}</span>
                     </p>
-                    <p className="flex justify-between">
-                      <span>You receive (5% fee)</span>
-                      <span className="font-semibold text-emerald-300">
-                        {fmtUsd(Number(eligibility.withdrawable) * 0.95)}
-                      </span>
-                    </p>
                     {eligibility.isEarly && (
-                      <p className="text-[10px] text-[#5F7099]">
-                        Includes {Number(eligibility.penaltyPercent)}% early-withdrawal deduction.
+                      <p className="flex justify-between">
+                        <span>Early deduction ({Number(eligibility.penaltyPercent)}%)</span>
+                        <span className="text-amber-300">
+                          −{fmtUsd((Number(eligibility.withdrawable) * Number(eligibility.penaltyPercent)) / 100)}
+                        </span>
                       </p>
                     )}
+                    <p className="flex justify-between">
+                      <span>Withdrawal fee (5%)</span>
+                      <span className="text-[#8FA3CC]">−{fmtUsd(Number(eligibility.withdrawable) * 0.05)}</span>
+                    </p>
+                    <p className="flex justify-between">
+                      <span>You receive</span>
+                      <span className="font-semibold text-emerald-300">
+                        {fmtUsd(Number(eligibility.withdrawable) * (0.95 - Number(eligibility.penaltyPercent) / 100))}
+                      </span>
+                    </p>
                   </div>
                 )}
                 {eligibility && Number(eligibility.withdrawable) > 0 && (
@@ -562,7 +569,7 @@ export default function WithdrawPage() {
                       <p className="text-xs text-[#8FA3CC]">
                         You receive{" "}
                         <span className="font-semibold text-emerald-300">
-                          {fmtUsd(Number(principalAmount) * 0.95)}
+                          {fmtUsd(Number(principalAmount) * (0.95 - Number(eligibility.penaltyPercent) / 100))}
                         </span>
                         {Number(principalAmount) < Number(eligibility.withdrawable) && (
                           <span className="text-[#5F7099]"> · rest keeps earning ROI</span>
@@ -574,9 +581,9 @@ export default function WithdrawPage() {
                 <details className="text-[10px] text-[#5F7099]">
                   <summary className="cursor-pointer hover:text-[#8FA3CC]">Deduction &amp; rules</summary>
                   <p className="mt-1 rounded-lg border border-[#1C2C50] bg-[#0A1226]/60 p-3">
-                    Early withdrawal deduction by age: &lt;30d → 10% · ≤60d → 8% · ≤90d → 6% ·
-                    ≤120d → 4% · ≤150d → 2% · &gt;150d → free. Full withdrawal closes the
-                    investment; partial leaves ROI on the rest.
+                    Early withdrawal deduction: 10% flat if the investment is under 150 days
+                    old, 0% after — plus a 5% fee. Both come out of your requested amount.
+                    Full withdrawal closes the investment; partial leaves ROI on the rest.
                   </p>
                 </details>
               </>

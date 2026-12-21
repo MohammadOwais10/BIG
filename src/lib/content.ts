@@ -130,16 +130,12 @@ export const withdrawal = {
     "Withdrawals are processed against a fixed and public schedule. There are no discretionary holds once these conditions are met.",
   deductions: {
     eyebrow: "Capital Deduction Schedule",
-    title: "The longer you stay, the lower the deduction.",
+    title: "Stay past 150 days and the deduction disappears.",
     intro:
-      "Withdrawals drawn against capital follow a declining deduction, measured from the date of investment. The deduction reduces over time and reaches zero after 150 days.",
+      "Withdrawals drawn against capital carry a flat 10% deduction within the first 150 days of the investment. The deduction drops to zero after 150 days.",
     rows: [
-      { window: "Before 30 days", deduction: "10%", rate: 10 },
-      { window: "Up to 60 days / 1st month", deduction: "8%", rate: 8 },
-      { window: "Up to 90 days / 2nd month", deduction: "6%", rate: 6 },
-      { window: "Up to 120 days / 3rd month", deduction: "4%", rate: 4 },
-      { window: "Up to 150 days / 4th month", deduction: "2%", rate: 2 },
-      { window: "After 150 days", deduction: "0%", rate: 0 },
+      { window: "Before 150 days", deduction: "10%", rate: 10, toDay: 150 },
+      { window: "After 150 days", deduction: "0%", rate: 0, toDay: 165 },
     ],
     note:
       "The deduction applies to the capital portion of a withdrawal. ROI already credited to the member is unaffected.",

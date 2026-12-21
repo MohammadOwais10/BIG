@@ -11,7 +11,7 @@ const PAD_BOTTOM = 46;
 const MAX_DAYS = 165;
 const MAX_RATE = 10;
 const DAY_MARKS = [30, 60, 90, 120, 150];
-const RAMP = ["#FF636E", "#FF8E6B", "#FFC163", "#B9D76B", "#7FE0A0", "#3DDC97"];
+const ROW_COLORS = ["#FF636E", "#3DDC97"];
 
 const chartW = W - PAD_LEFT - PAD_RIGHT;
 const chartH = H - PAD_TOP - PAD_BOTTOM;
@@ -22,11 +22,10 @@ const yOf = (value: number) => PAD_TOP + (1 - value / MAX_RATE) * chartH;
 function buildPaths() {
   const rates = withdrawal.deductions.rows.map((row) => row.rate);
   let line = `M ${xOf(0)} ${yOf(rates[0])}`;
-  rates.forEach((rate, index) => {
-    const end = (index + 1) * 30;
-    line += ` L ${xOf(end)} ${yOf(rate)}`;
+  withdrawal.deductions.rows.forEach((row, index) => {
+    line += ` L ${xOf(row.toDay)} ${yOf(row.rate)}`;
     if (index < rates.length - 1) {
-      line += ` L ${xOf(end)} ${yOf(rates[index + 1])}`;
+      line += ` L ${xOf(row.toDay)} ${yOf(rates[index + 1])}`;
     }
   });
   const area = `${line} L ${xOf(MAX_DAYS)} ${yOf(0)} L ${xOf(0)} ${yOf(0)} Z`;
@@ -74,7 +73,7 @@ export function WithdrawalSection() {
                 viewBox={`0 0 ${W} ${H}`}
                 className="w-full min-w-[680px]"
                 role="img"
-                aria-label="Capital deduction falling from 10% before 30 days to 0% after 150 days"
+                aria-label="Flat 10% capital deduction before 150 days, 0% after"
               >
                 <defs>
                   <linearGradient id="deduct-stroke" x1="0" y1="0" x2="1" y2="0">
@@ -134,16 +133,16 @@ export function WithdrawalSection() {
                 />
 
                 {withdrawal.deductions.rows.map((row, index) => {
-                  const midDay = index * 30 + 15;
-                  const end = (index + 1) * 30;
+                  const prevDay = index === 0 ? 0 : withdrawal.deductions.rows[index - 1].toDay;
+                  const midDay = (prevDay + row.toDay) / 2;
                   return (
                     <g key={row.window}>
                       <circle
-                        cx={xOf(end)}
+                        cx={xOf(row.toDay)}
                         cy={yOf(row.rate)}
                         r="4.5"
                         fill="#0A1226"
-                        stroke={RAMP[index]}
+                        stroke={ROW_COLORS[index]}
                         strokeWidth="2"
                       />
                       <text
@@ -152,7 +151,7 @@ export function WithdrawalSection() {
                         textAnchor="middle"
                         fontSize="13"
                         fontWeight="600"
-                        fill={RAMP[index]}
+                        fill={ROW_COLORS[index]}
                         style={{ fontVariantNumeric: "tabular-nums" }}
                       >
                         {row.rate === 0 ? "" : row.deduction}
@@ -188,7 +187,7 @@ export function WithdrawalSection() {
               </svg>
             </div>
 
-            <div className="grid gap-3 px-7 pb-7 pt-3 sm:grid-cols-2 md:px-9 xl:grid-cols-6">
+            <div className="grid gap-3 px-7 pb-7 pt-3 sm:grid-cols-2 md:px-9">
               {withdrawal.deductions.rows.map((row, index) => (
                 <div
                   key={row.window}
@@ -196,14 +195,14 @@ export function WithdrawalSection() {
                 >
                   <span
                     className="absolute inset-x-0 top-0 h-[3px]"
-                    style={{ backgroundColor: RAMP[index] }}
+                    style={{ backgroundColor: ROW_COLORS[index] }}
                   />
                   <p className="text-[11px] leading-snug text-[#93A7DE]">
                     {row.window}
                   </p>
                   <p
                     className="mt-2 font-display text-2xl leading-none"
-                    style={{ color: RAMP[index] }}
+                    style={{ color: ROW_COLORS[index] }}
                   >
                     {row.deduction}
                   </p>
@@ -212,7 +211,7 @@ export function WithdrawalSection() {
                       className="h-full rounded-full"
                       style={{
                         width: `${(row.rate / MAX_RATE) * 100}%`,
-                        backgroundColor: RAMP[index],
+                        backgroundColor: ROW_COLORS[index],
                       }}
                     />
                   </div>
