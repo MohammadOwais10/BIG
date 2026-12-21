@@ -16,6 +16,7 @@ export default function DailyRoiPage() {
   const [cycle, setCycle] = useState<any>(null);
   const [validation, setValidation] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
+  const [monthlyTotals, setMonthlyTotals] = useState<Record<string, { paid: any; count: number; days: number }>>({});
   const [payouts, setPayouts] = useState<any[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -39,6 +40,7 @@ export default function DailyRoiPage() {
       ]);
       setCycle(c.data);
       setHistory(h.data.rates);
+      setMonthlyTotals(h.data.monthlyTotals ?? {});
       setPayouts(p.data.payouts);
       setTotalPages(p.data.totalPages || 1);
       setExclusions(x.data.exclusions ?? []);
@@ -259,19 +261,43 @@ export default function DailyRoiPage() {
             <EmptyState title="No rates yet" />
           ) : (
             <ul className="space-y-2">
-              {history.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1C2C50] bg-[#0A1226]/60 px-4 py-3">
-                  <div>
-                    <p className="ticker-numeric font-display text-base font-semibold text-[#E8EDFA]">{pct(r.ratePercent)}</p>
-                    <p className="text-[11px] text-[#5F7099]">
-                      {String(r.roiDate).slice(0, 10)}
-                      {r.previousRate != null && <span> · prev {pct(r.previousRate)}</span>}
-                      {r.reason && <span> · {r.reason}</span>}
-                    </p>
-                  </div>
-                  <Badge value={r.status} />
-                </li>
-              ))}
+              {history.map((r, i) => {
+                const monthKey = String(r.roiDate).slice(0, 7);
+                const prevMonth = i > 0 ? String(history[i - 1].roiDate).slice(0, 7) : null;
+                const monthLabel = new Date(`${monthKey}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+                const mt = monthlyTotals[monthKey];
+                return (
+                  <li key={r.id}>
+                    {monthKey !== prevMonth && mt && (
+                      <div className="mb-2 mt-1 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#1C2C50] bg-[#101B34]/60 px-3 py-1.5 text-[11px]">
+                        <span className="font-semibold uppercase tracking-wider text-[#8FA3CC]">{monthLabel}</span>
+                        <span className="ticker-numeric text-emerald-300">
+                          Paid {fmtUsd(mt.paid)} · {mt.count} payouts · {mt.days} day{mt.days === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1C2C50] bg-[#0A1226]/60 px-4 py-3">
+                      <div>
+                        <p className="ticker-numeric font-display text-base font-semibold text-[#E8EDFA]">{pct(r.ratePercent)}</p>
+                        <p className="text-[11px] text-[#5F7099]">
+                          {String(r.roiDate).slice(0, 10)}
+                          {r.previousRate != null && <span> · prev {pct(r.previousRate)}</span>}
+                          {r.reason && <span> · {r.reason}</span>}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {r.paidCount > 0 && (
+                          <p className="ticker-numeric text-right text-xs text-emerald-300">
+                            +{fmtUsd(r.paidAmount)}
+                            <span className="block text-[10px] font-normal text-[#5F7099]">{r.paidCount} payout{r.paidCount === 1 ? "" : "s"}</span>
+                          </p>
+                        )}
+                        <Badge value={r.status} />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>
